@@ -5,7 +5,7 @@
   "description": "Dashboard Geral: sistema pessoal de gestão publicado como Artifact no claude.ai",
   "scripts": {
     "check": "node tests/check.js",
-    "test": "node tests/check.js && node tests/seed.js && node tests/smoke.js",
+    "test": "node tests/check.js && node tests/seed.js && node tests/smoke.js && node tests/xss.js",
     "fotos": "node tests/seed.js && node tests/smoke.js --fotos"
   },
   "devDependencies": {

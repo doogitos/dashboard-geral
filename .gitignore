@@ -1,5 +1,5 @@
 node_modules/
 tests/seed.json
 tests/fotos/
-*.png
+tests/**/*.png
 .DS_Store

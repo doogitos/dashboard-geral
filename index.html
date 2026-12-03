@@ -1040,6 +1040,8 @@ function metaSemana(seg){ var t = 0; for(var i=0;i<7;i++) t += planoDoDia(iso(ad
 /* ---------- utilidades ---------- */
 function slug(s){ return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40); }
 function esc(v){ return String(v==null?"":v).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+/* Só aceita links https: um link "javascript:" vindo de um convite da agenda ou do banco rodaria código ao ser clicado. */
+function urlSegura(u){ try{ var x = new URL(String(u||""), location.href); return x.protocol==="https:" ? x.href : ""; }catch(e){ return ""; } }
 function pad(n){ return (n<10?"0":"")+n; }
 function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
 function parseISO(s){ var p = s.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
@@ -1297,7 +1299,7 @@ function dbAviso(){
 function linhaBloco(b, d){
   var now = new Date(), m = now.getHours()*60+now.getMinutes(), isHoje = d===iso(now);
   var cls = "c-"+b.cat + (isHoje && b.ini<=m && m<b.fim ? " is-now" : "") + (isHoje && b.fim<=m && !b.mat ? " past" : "");
-  var titulo = b.link ? '<a href="'+esc(b.link)+'" target="_blank" rel="noopener">'+esc(b.titulo)+'</a>' : esc(b.titulo);
+  var titulo = urlSegura(b.link) ? '<a href="'+esc(urlSegura(b.link))+'" target="_blank" rel="noopener">'+esc(b.titulo)+'</a>' : esc(b.titulo);
   var dir = "";
   if(b.mat){
     var lg = logDoBloco(d,b.id);
@@ -1857,7 +1859,7 @@ function painelMail(){
   if(M.status==="carregando") return h + '<p class="empty">Carregando caixa de entrada…</p></section>';
   if(M.status==="erro") return h + '<p class="empty">Não consegui ler o Gmail agora'+(M.code==="needs_reauth"||M.code==="server_not_connected"?' (a conexão precisa ser refeita)':'')+'.</p></section>';
   if(!M.lista.length) return h + '<p class="empty">Nenhum e-mail não lido na caixa principal.</p></section>';
-  return h + '<p class="small muted" style="margin:0 0 6px">'+M.total+' não lido'+(M.total===1?'':'s')+', sem promoções e redes sociais</p><ul class="list">'+M.lista.map(function(m){ var d = m.data ? new Date(m.data) : null; return '<li><span class="grow"><a class="as" href="'+esc(m.link||"#")+'" target="_blank" rel="noopener">'+esc(m.assunto)+'</a><span class="de">'+esc(m.de)+(d?' · '+(iso(d)===hoje()?pad(d.getHours())+":"+pad(d.getMinutes()):d.getDate()+"/"+pad(d.getMonth()+1)):'')+'</span></span></li>'; }).join("")+'</ul></section>';
+  return h + '<p class="small muted" style="margin:0 0 6px">'+M.total+' não lido'+(M.total===1?'':'s')+', sem promoções e redes sociais</p><ul class="list">'+M.lista.map(function(m){ var d = m.data ? new Date(m.data) : null; return '<li><span class="grow"><a class="as" href="'+esc(urlSegura(m.link)||"#")+'" target="_blank" rel="noopener">'+esc(m.assunto)+'</a><span class="de">'+esc(m.de)+(d?' · '+(iso(d)===hoje()?pad(d.getHours())+":"+pad(d.getMinutes()):d.getDate()+"/"+pad(d.getMonth()+1)):'')+'</span></span></li>'; }).join("")+'</ul></section>';
 }
 
 /* ---------- Semana ---------- */
@@ -2560,7 +2562,7 @@ document.addEventListener("click", function(ev){
   if(t.tagName==="SELECT" || (t.tagName==="INPUT" && t.type==="checkbox")) return;
   if(a==="ir"){ irPara(t.dataset.v); }
   else if(a==="sino"){ S.notifAberto = !S.notifAberto; renderNotifPainel(); if(S.notifAberto){ var p0 = document.querySelector("#notif-painel button"); if(p0) p0.focus(); } else { var sn = document.getElementById("sino"); if(sn) sn.focus(); } }
-  else if(a==="notif-ir"){ var nn = S.notifs.find(function(x){ return x.id===t.dataset.id; }); if(nn){ nn.lida = true; salvarNotifs(); atualizarSino(); var ep = document.getElementById("notif-pop"); if(ep) ep.classList.remove("on"); if(nn.link) window.open(nn.link, "_blank", "noopener"); else if(nn.v){ S.notifAberto = false; renderNotifPainel(); irPara(nn.v); } } }
+  else if(a==="notif-ir"){ var nn = S.notifs.find(function(x){ return x.id===t.dataset.id; }); if(nn){ nn.lida = true; salvarNotifs(); atualizarSino(); var ep = document.getElementById("notif-pop"); if(ep) ep.classList.remove("on"); if(urlSegura(nn.link)) window.open(urlSegura(nn.link), "_blank", "noopener"); else if(nn.v){ S.notifAberto = false; renderNotifPainel(); irPara(nn.v); } } }
   else if(a==="notif-todas"){ S.notifs.forEach(function(x){ x.lida = true; }); salvarNotifs(); atualizarSino(); if(S.view==="inicio") render(); }
   else if(a==="notif-limpar"){ S.notifs = []; salvarNotifs(); atualizarSino(); if(S.view==="inicio") render(); }
   else if(a==="notif-som"){ S.somOn = !S.somOn; LS.set("pm-som", S.somOn?"1":"0"); renderNotifPainel(); }
@@ -3302,7 +3304,7 @@ function aplicarCal(r){
     var all = !e.start.dateTime;
     var st = all ? parseISO(e.start.date) : new Date(e.start.dateTime);
     var en = all ? parseISO((e.end && e.end.date) || e.start.date) : new Date((e.end && e.end.dateTime) || e.start.dateTime);
-    return {id:e.id, titulo:e.summary||"(sem título)", start:st, end:en, allDay:all, dia:iso(st), fimDia:all?iso(en):iso(st), link:e.htmlLink, cat:catDoEvento(e), rec:e.recurringEventId||""};
+    return {id:e.id, titulo:e.summary||"(sem título)", start:st, end:en, allDay:all, dia:iso(st), fimDia:all?iso(en):iso(st), link:urlSegura(e.htmlLink), cat:catDoEvento(e), rec:e.recurringEventId||""};
   });
   S.cal.status = "ok"; S.cal.code = null; S.cal.storedAt = r && r.cache ? r.cache.storedAt : Date.now();
 }
@@ -3451,7 +3453,7 @@ function demandasTodas(){
 function quandoDem(d){
   if(!d.data) return '<span class="small muted">sem prazo</span>';
   var n = diasAte(d.data), t = n<0 ? (n===-1?"ontem":"há "+(-n)+" dias") : n===0 ? "hoje" : n===1 ? "amanhã" : (n<7 ? DOW[parseISO(d.data).getDay()] : dShort(d.data));
-  return '<span class="small '+(n<0?'atraso':'muted')+'">'+t+(d.hora?" às "+d.hora:"")+'</span>';
+  return '<span class="small '+(n<0?'atraso':'muted')+'">'+t+(d.hora?" às "+esc(d.hora):"")+'</span>';
 }
 function linhaDem(d){
   var chk = /^<input/.test(d.act||"");
