@@ -39,7 +39,8 @@ Página estática servida pelo GitHub Pages (`https://doogitos.github.io/dashboa
 ## Fluxo de trabalho
 
 1. Altere `index.html` (ou `plataforma.js`, se a mudança for de banco, login ou agenda).
-2. `npm run check` (sintaxe) e `npm test` (abre as 21 telas no desktop e no celular com o banco simulado de `tests/mock.js` e dados fictícios de `tests/seed.js`; falha se houver erro de JavaScript). Para mudanças visuais, `npm run fotos` e olhe as capturas em `tests/fotos/`.
+2. `npm run check` (sintaxe) e `npm test` (abre as 21 telas no desktop e no celular com o banco simulado de `tests/mock.js` e dados fictícios de `tests/seed.js`; falha se houver erro de JavaScript; depois `tests/xss.js` repete as telas com textos hostis em todos os campos e na agenda simulada e falha se algum código injetado rodar). Para mudanças visuais, `npm run fotos` e olhe as capturas em `tests/fotos/`.
 3. Faça o commit com uma mensagem em português dizendo o que mudou e envie para a branch `main`. O GitHub Pages publica sozinho em alguns minutos.
 4. Coleção ou documento novo no banco: acrescente o caminho em `COLECOES` ou `DOCS` no `plataforma.js`, senão ele fica fora do backup.
-5. O repositório é público: nunca coloque dados reais do banco (clientes, valores, lançamentos), e-mail ou senhas no código, nos testes ou nos commits.
+5. Segurança: todo texto que vai para HTML passa por `esc()`, e todo link vindo do banco, da agenda ou do e-mail passa por `urlSegura()` (só aceita https). Convites da agenda chegam de qualquer pessoa.
+6. O repositório é público: nunca coloque dados reais do banco (clientes, valores, lançamentos), e-mail ou senhas no código, nos testes ou nos commits.

@@ -182,13 +182,28 @@
     return lote();
   }
 
+  /* Sair apaga do aparelho o que identifica a conta ou guarda registros: o token da agenda, as notificações
+     e a cópia offline do Firestore. Sem isso, quem pegasse o aparelho depois ainda leria os dados guardados. */
+  function sair(){
+    try{ if(token && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(token, function(){}); }catch(e){}
+    ["pl-agenda-token","pl-agenda-ok","pm-notifs","pm-chat","pm-mail-vistos","pm-notif-dia"].forEach(function(k){ ls(k, null); });
+    token = null; tokenExp = 0;
+    var fim = function(){ location.reload(); };
+    if(!auth) return Promise.resolve().then(fim);
+    return auth.signOut()
+      .then(function(){ return db.terminate(); })
+      .then(function(){ return db.clearPersistence(); })
+      .catch(function(){})
+      .then(fim);
+  }
+
   window.Plataforma = {
     nome: "github",
     conectarAgenda: conectarAgenda,
     agendaConectada: temToken,
     agendaDisponivel: agendaDisponivel,
     usuario: function(){ return usuario ? {email:usuario.email, nome:usuario.displayName} : null; },
-    sair: function(){ ls("pl-agenda-token", null); token = null; return auth ? auth.signOut() : Promise.resolve(); },
+    sair: sair,
     exportar: exportar,
     importar: importar
   };
