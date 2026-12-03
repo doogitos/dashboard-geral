@@ -11,5 +11,5 @@ window.DASH_CONFIG = {
     appId: "1:731558865766:web:8d6fc3e65f7c6915a036a7"
   },
   /* ID do cliente OAuth (tipo Aplicativo da Web) usado para ler e criar eventos no Google Agenda. */
-  googleClientId: "COLE_AQUI"
+  googleClientId: "731558865766-6vlvtlrj36dnqfi3v3pq48gruo0q7jqm.apps.googleusercontent.com"
 };
