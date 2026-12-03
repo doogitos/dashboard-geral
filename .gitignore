@@ -3,3 +3,9 @@ tests/seed.json
 tests/fotos/
 tests/**/*.png
 .DS_Store
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore

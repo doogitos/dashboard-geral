@@ -1,0 +1,67 @@
+# Compila o app Android (pasta android/) e publica o APK em
+# https://github.com/doogitos/dashboard-geral/releases/latest/download/dashboard-geral.apk
+# A chave de assinatura fica nos segredos do repositório (Settings > Secrets and variables > Actions):
+# ANDROID_KEYSTORE_B64 (arquivo .jks em base64) e ANDROID_KEYSTORE_PASS. Sem eles, só compila para testar.
+name: App Android
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Chave de assinatura
+        id: chave
+        env:
+          B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$B64" ]; then
+            echo "$B64" | base64 -d > "$RUNNER_TEMP/dashboard.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/dashboard.jks" >> "$GITHUB_ENV"
+            echo "assinado=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Sem ANDROID_KEYSTORE_B64: o APK sai com chave de teste e não é publicado."
+            echo "assinado=nao" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compilar
+        working-directory: android
+        env:
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/dashboard-geral.apk"
+          keytool -printcert -jarfile "$RUNNER_TEMP/dashboard-geral.apk" | grep -E "SHA1:|SHA256:" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-geral-apk
+          path: ${{ runner.temp }}/dashboard-geral.apk
+
+      - name: Publicar
+        if: steps.chave.outputs.assinado == 'sim'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-v${{ github.run_number }}" "$RUNNER_TEMP/dashboard-geral.apk" \
+            --repo "${{ github.repository }}" --title "App Android ${{ github.run_number }}" \
+            --notes "Baixe dashboard-geral.apk e abra no celular para instalar ou atualizar." --latest

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/atalho_ponto"
+        android:shortcutId="ponto"
+        android:shortcutLongLabel="@string/atalho_ponto"
+        android:shortcutShortLabel="@string/atalho_ponto_curto">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://doogitos.github.io/dashboard-geral/?acao=ponto"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="io.github.doogitos.dashboard" />
+    </shortcut>
+</shortcuts>

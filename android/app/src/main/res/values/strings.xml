@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dashboard</string>
+    <string name="site">https://doogitos.github.io/dashboard-geral/</string>
+    <string name="atalho_ponto">Bater ponto</string>
+    <string name="atalho_ponto_curto">Ponto</string>
+    <!-- Liga o app ao site; o site confirma em https://doogitos.github.io/.well-known/assetlinks.json -->
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://doogitos.github.io\"}}]</string>
+</resources>
