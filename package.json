@@ -1,0 +1,14 @@
+{
+  "name": "dashboard-geral",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dashboard Geral: sistema pessoal de gestão publicado como Artifact no claude.ai",
+  "scripts": {
+    "check": "node tests/check.js",
+    "test": "node tests/check.js && node tests/seed.js && node tests/smoke.js",
+    "fotos": "node tests/seed.js && node tests/smoke.js --fotos"
+  },
+  "devDependencies": {
+    "playwright": "^1.47.0"
+  }
+}
