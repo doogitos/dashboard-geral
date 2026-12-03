@@ -803,7 +803,7 @@ li.dem.atrasada{box-shadow:inset 3px 0 0 var(--bad)}
 <script src="plataforma.js"></script>
 <script>
 /* App instalável: guarda o convite de instalação do Chrome e o estado do service worker para o painel "Conta e backup". */
-window.PWA = {versao:"pwa-5", convite:null, sw:"não registrado", instalado:false};
+window.PWA = {versao:"pwa-6", convite:null, sw:"não registrado", instalado:false};
 window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); PWA.convite = e; if(window.renderLater) renderLater(); });
 window.addEventListener("appinstalled", function(){ PWA.convite = null; PWA.instalado = true; if(window.renderLater) renderLater(); });
 if(!("serviceWorker" in navigator)) PWA.sw = "sem suporte";
@@ -4024,9 +4024,8 @@ function ligarDb(){
   S.dbUnsubs.push(S.db.doc(base("entregasinfo")).onSnapshot(function(s){ if(s.exists){ var k = +s.data().kml; S.entCfg = {kml:k>0?k:null}; renderLater(); } }, onErr));
   S.dbUnsubs.push(S.db.doc(base("camisasprecos")).onSnapshot(function(s){ if(s.exists){ var np = {}; (s.data().precos||[]).forEach(function(x){ if(x && x.modelo) np[x.modelo] = {venda:x.venda!=null?+x.venda:null, custo:x.custo!=null?+x.custo:null, vendaCor:x.vendaCor!=null?+x.vendaCor:null, custoCor:x.custoCor!=null?+x.custoCor:null, vendaPreto:x.modelo!=="Básica"?null:(x.vendaPreto===undefined?35:(x.vendaPreto!=null?+x.vendaPreto:null)), custoPreto:x.modelo!=="Básica"?null:(x.custoPreto===undefined?12.5:(x.custoPreto!=null?+x.custoPreto:null))}; }); CAM_MOD.forEach(function(m){ if(!np[m.k]) np[m.k] = S.camPrecos[m.k] || {venda:null, custo:null}; }); S.camPrecos = np; var dm = s.data().maoObra; S.camMO = dm===undefined||dm===null ? 1.5 : +dm; renderLater(); } }, onErr));
   S.dbUnsubs.push(S.db.doc(base("camisasinfo")).onSnapshot(function(s){ if(s.exists){ S.camPct = +s.data().comissaoPct||0; renderLater(); } }, onErr));
-  S.dbUnsubs.push(S.db.doc(base("pontoinfo")).onSnapshot(function(s){ if(s.exists){ var di = s.data(); S.pontoAjuste = +di.ajuste||0; S.saldoInicial = +di.saldoInicial||0; S.saldoInicialObs = di.saldoInicialObs||""; renderLater(); }
-    /* Atalho "Bater ponto" do ícone do app: abre a marcação já com a hora do relógio da empresa (precisa do ajuste, que chega aqui). */
-    if(S.atalhoPonto){ S.atalhoPonto = false; S.view = "ponto"; S.batendo = true; S.batendoHora = horaPonto(); S.editMarca = null; render(); focar("pb-h"); } }, onErr));
+  S.dbUnsubs.push(S.db.doc(base("pontoinfo")).onSnapshot(function(s){ if(s.exists){ var di = s.data(); S.pontoAjuste = +di.ajuste||0; S.saldoInicial = +di.saldoInicial||0; S.saldoInicialObs = di.saldoInicialObs||""; renderLater(); } }, onErr));
+  executarAtalho();
   sub("financas/cartoes","cartoes"); sub("financas/faturas","faturas");
   S.dbUnsubs.push(S.db.doc(base("treinoinfo")).onSnapshot(function(s){ S.treinoInfo = s.exists ? JSON.parse(JSON.stringify(s.data())) : null; renderLater(); }, onErr));
   S.dbUnsubs.push(S.db.doc(base("progresso")).onSnapshot(function(s){ S.feitos = s.exists ? JSON.parse(JSON.stringify(s.data().feitos||{})) : {}; renderLater(); }, onErr));
@@ -4044,8 +4043,24 @@ function ligarDb(){
   }, onErr));
 }
 
-/* Aberto pelo atalho do app (manifest.webmanifest, "Bater ponto"): vai para o Ponto e limpa o endereço. */
-try{ if(new URLSearchParams(location.search).get("acao")==="ponto"){ S.view = "ponto"; S.atalhoPonto = true; history.replaceState(null, "", location.pathname); } }catch(e){}
+/* Aberto pelo atalho do app ("?acao=ponto", abre a marcação pronta) ou pelo widget do Android
+   ("?acao=ponto&registrar=1", registra direto). Vai para o Ponto e limpa o endereço. */
+try{ var qs = new URLSearchParams(location.search); if(qs.get("acao")==="ponto"){ S.view = "ponto"; S.atalhoPonto = true; S.atalhoRegistrar = qs.get("registrar")==="1"; history.replaceState(null, "", location.pathname); } }catch(e){}
+/* Lê o ajuste do relógio e o ponto de hoje direto do servidor (a cópia offline pode estar atrasada em relação a outro aparelho). */
+function executarAtalho(){
+  if(!S.atalhoPonto || !S.db) return; S.atalhoPonto = false;
+  var abrirForm = function(){ S.view = "ponto"; S.batendo = true; S.batendoHora = horaPonto(); S.editMarca = null; render(); focar("pb-h"); };
+  var srv = {source:"server"}, d = hoje();
+  Promise.all([S.db.doc(base("pontoinfo")).get(srv), col("ponto/dias").doc(d).get(srv)]).then(function(r){
+    if(r[0].exists) S.pontoAjuste = +r[0].data().ajuste||0;
+    if(!S.atalhoRegistrar){ abrirForm(); return; }
+    var p = r[1].exists ? r[1].data() : {}, m = (p.marcas||[]).slice(), h = horaPonto();
+    S.view = "ponto"; render();
+    if(m.indexOf(h)>=0){ toast("Já tem uma marcação às "+h+"."); return; }
+    var rt = rotMarca(m.length, p, h); m.push(h);
+    salvarPonto(d, {marcas:m, tipos:p.tipos||{}, obs:p.obs||"", abonado:!!p.abonado}, rt+" registrada às "+h+".");
+  }).catch(function(){ abrirForm(); toast("Sem conexão com o banco agora. Confira a hora e toque em Registrar."); });
+}
 render();
 (function(){ var el = document.getElementById("relogio"); function tic(){ var n = new Date(); if(el) el.textContent = pad(n.getHours())+":"+pad(n.getMinutes())+":"+pad(n.getSeconds()); atualizarSaudacao(n); renderStatus(); var hp = horaPontoSeg(); document.querySelectorAll(".relogio-ponto").forEach(function(e){ if(e.textContent!==hp) e.textContent = hp; }); } tic(); setInterval(tic, 1000); })();
 setInterval(checarAvisos, 30000); setTimeout(checarAvisos, 6000);
