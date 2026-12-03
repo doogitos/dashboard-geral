@@ -803,7 +803,7 @@ li.dem.atrasada{box-shadow:inset 3px 0 0 var(--bad)}
 <script src="plataforma.js"></script>
 <script>
 /* App instalável: guarda o convite de instalação do Chrome e o estado do service worker para o painel "Conta e backup". */
-window.PWA = {versao:"pwa-3", convite:null, sw:"não registrado", instalado:false};
+window.PWA = {versao:"pwa-4", convite:null, sw:"não registrado", instalado:false};
 window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); PWA.convite = e; if(window.renderLater) renderLater(); });
 window.addEventListener("appinstalled", function(){ PWA.convite = null; PWA.instalado = true; if(window.renderLater) renderLater(); });
 if(!("serviceWorker" in navigator)) PWA.sw = "sem suporte";
