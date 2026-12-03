@@ -798,7 +798,14 @@ li.dem.atrasada{box-shadow:inset 3px 0 0 var(--bad)}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="plataforma.js"></script>
-<script>if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")) navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+<script>
+/* App instalável: guarda o convite de instalação do Chrome e o estado do service worker para o painel "Conta e backup". */
+window.PWA = {versao:"pwa-2", convite:null, sw:"não registrado", instalado:false};
+window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); PWA.convite = e; if(window.renderLater) renderLater(); });
+window.addEventListener("appinstalled", function(){ PWA.convite = null; PWA.instalado = true; if(window.renderLater) renderLater(); });
+if(!("serviceWorker" in navigator)) PWA.sw = "sem suporte";
+else if(location.protocol==="https:"||location.hostname==="localhost") navigator.serviceWorker.register("sw.js").then(function(){ PWA.sw = "ativo"; if(window.renderLater) renderLater(); }).catch(function(e){ PWA.sw = "erro: "+(e && e.message || e); if(window.renderLater) renderLater(); });
+</script>
 <script>
 (function(){
 "use strict";
@@ -842,7 +849,16 @@ function painelConta(){
     + '<label class="btn sm" for="conta-imp" style="cursor:pointer">Importar backup<input type="file" id="conta-imp" accept=".json,application/json" hidden></label>'
     + '<button class="btn sm ghost" data-act="conta-sair">Sair</button></div>'
     + '<details style="margin-top:12px"><summary>Colar backup copiado do claude.ai</summary><textarea id="conta-txt" rows="4" style="width:100%;margin-top:8px;font:12px monospace" placeholder="Cole aqui o texto do botão Copiar backup"></textarea><button class="btn sm primary" type="button" data-act="conta-colar" style="margin-top:6px">Importar texto colado</button></details>'
+    + painelApp()
     + '<p class="note">O backup é um arquivo com todos os seus registros. Importar grava por cima dos registros que tiverem o mesmo identificador e não apaga os outros.</p></section>';
+}
+function painelApp(){
+  var W = window.PWA || {}, standalone = window.matchMedia && matchMedia("(display-mode: standalone)").matches;
+  var man = !!document.querySelector('link[rel="manifest"]');
+  var est = standalone || W.instalado ? "instalado e aberto como app" : W.convite ? "pronto para instalar" : "o Chrome ainda não liberou a instalação";
+  return '<div style="margin-top:12px"><p class="small" style="margin:0 0 6px">App no celular: '+est+'</p>'
+    + (W.convite && !standalone ? '<button class="btn sm primary" data-act="app-instalar">Instalar app</button>' : '')
+    + '<p class="note" style="margin-top:4px">Versão '+esc(W.versao||"antiga")+' · manifesto '+(man?"ok":"ausente")+' · service worker '+esc(W.sw||"?")+'</p></div>';
 }
 function baixarBackup(btn){
   if(!window.Plataforma) return; btn.disabled = true;
@@ -2772,6 +2788,7 @@ document.addEventListener("click", function(ev){
   else if(a==="conta"){ S.contaAberta = !S.contaAberta; render(); }
   else if(a==="conta-sair"){ if(window.Plataforma) Plataforma.sair(); }
   else if(a==="conta-baixar"){ baixarBackup(t); }
+  else if(a==="app-instalar"){ var cv = window.PWA && PWA.convite; if(cv){ cv.prompt(); cv.userChoice.then(function(r){ PWA.convite = null; if(r && r.outcome==="accepted") toast("App instalado."); render(); }); } }
   else if(a==="conta-colar"){ var ct = document.getElementById("conta-txt"); if(ct && ct.value.trim()) importarTexto(ct.value.trim()); else toast("Cole o backup na caixa primeiro."); }
   else if(a==="cal-liberar"){
     if(!S.mcp) return;
